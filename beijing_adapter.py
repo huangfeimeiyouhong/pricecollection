@@ -8,8 +8,8 @@ import json
 import subprocess
 
 ROOT = os.path.dirname(__file__)
-NODE = "/Users/phil/.workbuddy/binaries/node/versions/22.22.2-3/bin/node"
-NODE_PATH = "/Users/phil/.workbuddy/binaries/node/workspace/node_modules"
+from node_path import NODE, NODE_PATH
+
 SCRAPER = os.path.join(ROOT, "beijing_scraper.js")
 
 # 北京 6 大市场（id 取自 price.21food.cn/market/beijing/ 列表）

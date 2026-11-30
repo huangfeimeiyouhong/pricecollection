@@ -22,6 +22,7 @@ import minnan_adapter
 import caiyiluo_adapter
 import beijing_adapter
 import tianjin_adapter
+import changsha_adapter
 import tj_fgj_adapter
 import tj_binhai_adapter
 import houchu_adapter
@@ -52,11 +53,16 @@ CITY_PLATFORMS = {
         {"id": "T7", "name": "天津发改委(零售监测)", "color": "#34495e", "src": "tj_fgj", "role": "base", "city": "tianjin"},
         {"id": "T8", "name": "天津滨海新区(零售监测)", "color": "#7f8c8d", "src": "tj_binhai", "role": "base", "city": "tianjin"},
     ],
+    "changsha": [
+        {"id": "C1", "name": "长沙马王堆", "color": "#e84393", "src": "changsha", "role": "base", "city": "changsha", "market_id": "1067"},
+        {"id": "C2", "name": "长沙红星大市场", "color": "#00b894", "src": "changsha", "role": "base", "city": "changsha", "market_id": "172"},
+    ],
 }
 CITIES = [
     {"id": "xiamen", "name": "厦门市"},
     {"id": "beijing", "name": "北京市"},
     {"id": "tianjin", "name": "天津市"},
+    {"id": "changsha", "name": "长沙市"},
 ]
 
 
@@ -135,8 +141,9 @@ def fetch_platform(plat):
                 "cat1": "新鲜蔬果", "cat2": "蔬菜",
             })
         return rows
-    if src in ("beijing", "tianjin"):
-        mod = beijing_adapter if src == "beijing" else tianjin_adapter
+    if src in ("beijing", "tianjin", "changsha"):
+        mod = {"beijing": beijing_adapter, "tianjin": tianjin_adapter,
+               "changsha": changsha_adapter}[src]
         res = mod.fetch_market(plat.get("market_id"))
         rows = []
         for r in res:
@@ -380,6 +387,7 @@ def update(city):
         raise RuntimeError("城市暂未接入平台: " + city)
     beijing_adapter.invalidate_cache()  # 更新时强制重新抓取北京最新数据
     tianjin_adapter.invalidate_cache()  # 更新时强制重新抓取天津最新数据
+    changsha_adapter.invalidate_cache()  # 更新时强制重新抓取长沙最新数据
     date = datetime.datetime.now().strftime("%Y-%m-%d")
     rows_by_pid, source = fetch_city(city)
     # 累加合并：某平台「本次抓取为 0 条」但历史快照有数据，则沿用历史，

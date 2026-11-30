@@ -143,7 +143,7 @@ function updateNote(){
  const ps=platformsOfCity(currentCity);
  if(!ps.length){$('#cityNote').innerHTML='该城市暂未接入平台。请在后端 collect.py 的 CITY_PLATFORMS 中配置数据源并运行更新，再生成静态包发布。';return;}
  const names=ps.map(p=>p.name).join('、');
- const hasKg=ps.some(p=>['beijing','tianjin'].includes(p.src));
+ const hasKg=ps.some(p=>['beijing','tianjin','changsha'].includes(p.src));
  const hasSupplier=ps.some(p=>p.role==='supplier');
  let parts=[];
  parts.push(`当前「${cityName(currentCity)}」接入 <b>${names}</b> ${ps.length} 个数据源。`);
