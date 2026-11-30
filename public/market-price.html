@@ -57,8 +57,8 @@ body{background:var(--bg);color:var(--text);font-size:14px;padding:16px;max-widt
 .badge{font-size:11px;padding:1px 8px;border-radius:8px;background:#fdecea;color:#e4393c;font-weight:600;}
 .badge.zero{background:#f0f0f0;color:#888;}
 .ctl-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--sub);}
-.ctl-inline select{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12px;outline:none;background:#fff;color:var(--text);}
-.ctl-inline select:focus{border-color:var(--green);}
+.ctl-inline select,.ctl-inline input{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12px;outline:none;background:#fff;color:var(--text);}
+.ctl-inline select:focus,.ctl-inline input:focus{border-color:var(--green);}
 .alert-list{display:flex;flex-direction:column;}
 .alert-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #f2f3f5;font-size:13px;flex-wrap:wrap;}
 .alert-row:last-child{border-bottom:none;}
@@ -123,7 +123,7 @@ body{background:var(--bg);color:var(--text);font-size:14px;padding:16px;max-widt
     <div class="charts">
       <div class="chart-box"><h4>分类均价（元/斤）</h4><div id="catChart"></div></div>
       <div class="chart-box"><h4>商品价格走势（元/斤）</h4>
-        <div class="ctl-inline" style="margin-bottom:6px"><select id="trendProd" style="min-width:200px"></select></div>
+        <div class="ctl-inline" style="margin-bottom:6px"><input id="trendProd" list="trendProdOpts" autocomplete="off" placeholder="搜索商品名称…" style="min-width:200px"><datalist id="trendProdOpts"></datalist></div>
         <div id="trendChart"></div>
       </div>
     </div>
@@ -169,11 +169,13 @@ $('#btnExport').onclick=exportMarket;
 let ALERT_MAP={};        // 商品名 -> 预警列表
 let alertAutoOpened=false;
 let trendProd=null;      // 走势图当前选中商品
+let trendNames=[];       // 可选商品名列表（供输入匹配）
 $('#alertHead').onclick=()=>$('#alertPanel').classList.toggle('open');
 $('#chartHead').onclick=()=>$('#chartPanel').classList.toggle('open');
 $('#thSpread').onchange=render;
 $('#thChange').onchange=render;
-$('#trendProd').onchange=e=>{trendProd=e.target.value;renderCharts();};
+// 走势商品：输入即按商品名筛选（datalist 原生匹配）；选中/输入完整名称后更新图表
+$('#trendProd').oninput=e=>{const v=e.target.value.trim();if(v&&v!==trendProd&&trendNames.includes(v)){trendProd=v;renderCharts();}};
 
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function platInfo(pid){return (DATA&&DATA.platforms||[]).find(z=>z.id===pid);}
@@ -286,7 +288,7 @@ function renderCatChart(snap){
   box.innerHTML=s+'</svg>';
 }
 function renderTrendChart(){
-  const sel=$('#trendProd'), box=$('#trendChart');
+  const box=$('#trendChart');
   const dates=[...((DATA.dates&&DATA.dates[currentCity])||[])].reverse(); // 升序
   const snaps=(DATA.snaps&&DATA.snaps[currentCity])||{};
   const prodMap={}; // 商品名 -> pid -> {date:price}
@@ -306,11 +308,14 @@ function renderTrendChart(){
     Object.values(prodMap[n]).forEach(s=>Object.keys(s).forEach(k=>ds.add(k)));
     return ds.size>=2; // 优先有 2 期以上数据的商品
   }).sort((a,b)=>a.localeCompare(b,'zh'));
+  trendNames=names;
   if(!trendProd||!names.includes(trendProd)) trendProd=names[0]||null;
-  sel.innerHTML=names.slice(0,300).map(n=>{
+  const inp=$('#trendProd');
+  if(inp.value!==(trendProd||'')) inp.value=trendProd||'';
+  $('#trendProdOpts').innerHTML=names.slice(0,300).map(n=>{
     const cov=new Set();
     Object.values(prodMap[n]).forEach(s=>Object.keys(s).forEach(k=>cov.add(k)));
-    return `<option value="${esc(n)}"${n===trendProd?' selected':''}>${esc(n)}（${cov.size} 期）</option>`;
+    return `<option value="${esc(n)}" label="${esc(n)}（${cov.size} 期）"></option>`;
   }).join('');
   if(!trendProd){box.innerHTML='<div class="no-data-tip">该城市暂无跨期商品数据</div>';return;}
   const series=prodMap[trendProd];
