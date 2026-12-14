@@ -10,6 +10,9 @@ const PROFILE = '/tmp/edge_bj_profile'; // 持久化档案：保留通过验证�
 const BASE = 'https://price.21food.cn/market/';
 // 每个市场最多抓取的页数（每页约 30 条）。调大可获取更全，但更慢且更易触发风控。
 const MAX_PAGES = parseInt(process.env.FOOD_MAX_PAGES || process.env.BJ_MAX_PAGES || '3', 10);
+// 翻页/市场间间隔（毫秒），默认 12s±15% 抖动：间隔太短易触发 21food 验证码
+const PAGE_INTERVAL = Math.max(0, parseInt(process.env.PAGE_INTERVAL_MS || '12000', 10));
+function jitter(ms){ return Math.round(ms * (0.85 + Math.random() * 0.3)); }
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36';
 
 function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
@@ -194,6 +197,7 @@ async function scrapeMarket(browser, mid){
     const pages = Math.min(lastPage, MAX_PAGES);
     for (let p = 2; p <= pages; p++) {
       if (Date.now() > marketDeadline) break;
+      await sleep(jitter(PAGE_INTERVAL)); // 翻页间隔，降低触发验证码概率
       try {
         await page.goto(`${BASE}${mid}-p${p}.html`, { waitUntil: 'domcontentloaded', timeout: 30000 });
         const r2 = await waitForContent(page, mid, remain());
@@ -228,7 +232,7 @@ async function scrapeMarket(browser, mid){
   try {
     for (let i = 0; i < ids.length; i++) {
       const mid = ids[i];
-      if (i) await sleep(2500); // 市场间间隔，降低被风控概率
+      if (i) await sleep(jitter(PAGE_INTERVAL)); // 市场间间隔，降低被风控概率
       result[mid] = await scrapeMarket(browser, mid);
       process.stderr.write(`market ${mid}: ${result[mid].length} rows\n`);
     }

@@ -23,6 +23,7 @@ import caiyiluo_adapter
 import beijing_adapter
 import tianjin_adapter
 import changsha_adapter
+import changsha_fgw_adapter
 import tj_fgj_adapter
 import tj_binhai_adapter
 import houchu_adapter
@@ -54,6 +55,7 @@ CITY_PLATFORMS = {
         {"id": "T8", "name": "天津滨海新区(零售监测)", "color": "#7f8c8d", "src": "tj_binhai", "role": "base", "city": "tianjin"},
     ],
     "changsha": [
+        {"id": "C0", "name": "长沙发改委(零售周报)", "color": "#34495e", "src": "cs_fgw", "role": "base", "city": "changsha"},
         {"id": "C1", "name": "长沙马王堆", "color": "#e84393", "src": "changsha", "role": "base", "city": "changsha", "market_id": "1067"},
         {"id": "C2", "name": "长沙红星大市场", "color": "#00b894", "src": "changsha", "role": "base", "city": "changsha", "market_id": "172"},
     ],
@@ -141,6 +143,9 @@ def fetch_platform(plat):
                 "cat1": "新鲜蔬果", "cat2": "蔬菜",
             })
         return rows
+    if src == "cs_fgw":
+        res = changsha_fgw_adapter.fetch_rows()
+        return res  # 适配器已输出统一行结构（元/斤 + raw_kg 元/公斤）
     if src in ("beijing", "tianjin", "changsha"):
         mod = {"beijing": beijing_adapter, "tianjin": tianjin_adapter,
                "changsha": changsha_adapter}[src]
@@ -388,6 +393,7 @@ def update(city):
     beijing_adapter.invalidate_cache()  # 更新时强制重新抓取北京最新数据
     tianjin_adapter.invalidate_cache()  # 更新时强制重新抓取天津最新数据
     changsha_adapter.invalidate_cache()  # 更新时强制重新抓取长沙最新数据
+    changsha_fgw_adapter.invalidate_cache()  # 强制重新抓取长沙发改委周报
     date = datetime.datetime.now().strftime("%Y-%m-%d")
     rows_by_pid, source = fetch_city(city)
     # 累加合并：某平台「本次抓取为 0 条」但历史快照有数据，则沿用历史，
